@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>숏폼 영상 제작 파이프라인 비용 보고서</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --line-green: #00B900;
+      --line-green-light: #E8F9E8;
+      --line-green-dark: #008A00;
+      --bg-base: #F7F7F7;
+      --bg-white: #FFFFFF;
+      --border: #E5E5EA;
+      --text-primary: #111111;
+      --text-secondary: #555555;
+      --text-caption: #888888;
+      --blue: #0084FF;
+      --blue-light: #E8F3FF;
+      --orange: #FF6B00;
+      --orange-light: #FFF3E8;
+      --purple: #7B4FFF;
+      --purple-light: #F0EBFF;
+      --red: #FF3B30;
+      --red-light: #FFF0EF;
+      --shadow-sm: 0 1px 4px rgba(0,0,0,0.07);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.10);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, sans-serif;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .header {
+      background: var(--line-green);
+      color: white;
+      padding: 40px 0 36px;
+      text-align: center;
+    }
+    .header-badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 14px;
+      letter-spacing: 0.5px;
+    }
+    .header h1 { font-size: 28px; font-weight: 900; letter-spacing: -0.5px; margin-bottom: 8px; }
+    .header p { font-size: 14px; opacity: 0.85; }
+    .header-meta { display: flex; justify-content: center; gap: 24px; margin-top: 20px; flex-wrap: wrap; }
+    .header-meta span { font-size: 12px; opacity: 0.8; background: rgba(255,255,255,0.15); padding: 4px 12px; border-radius: 12px; }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 32px 20px; }
+    .section { margin-bottom: 32px; }
+    .section-title { font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .section-title::before { content: ''; display: block; width: 4px; height: 20px; background: var(--line-green); border-radius: 2px; }
+    .card { background: var(--bg-white); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); border: 1px solid var(--border); padding: 20px; margin-bottom: 12px; }
+
+    .pipeline { display: flex; align-items: stretch; gap: 0; overflow-x: auto; padding-bottom: 4px; }
+    .pipeline-step { flex: 1; min-width: 160px; background: var(--bg-white); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px 14px; text-align: center; position: relative; }
+    .pipeline-step:not(:last-child)::after { content: '→'; position: absolute; right: -14px; top: 50%; transform: translateY(-50%); color: var(--line-green); font-size: 18px; font-weight: 700; z-index: 1; background: var(--bg-base); padding: 0 2px; }
+    .pipeline-step + .pipeline-step { margin-left: 16px; }
+    .step-num { display: inline-block; background: var(--line-green); color: white; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; line-height: 24px; margin-bottom: 8px; }
+    .step-label { font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+    .step-model { font-size: 11px; color: var(--line-green); font-weight: 600; margin-bottom: 6px; }
+    .step-desc { font-size: 11px; color: var(--text-caption); line-height: 1.5; }
+    .step-cost { margin-top: 10px; background: var(--line-green-light); border-radius: 6px; padding: 6px 8px; }
+    .step-cost .cost-usd { font-size: 13px; font-weight: 700; color: var(--line-green-dark); }
+    .step-cost .cost-krw { font-size: 11px; color: var(--text-secondary); }
+    .pipeline-human { min-width: 80px; flex: 0 0 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 8px; border: 2px dashed var(--border); border-radius: var(--radius-sm); margin-left: 16px; position: relative; }
+    .pipeline-human::after { content: '→'; position: absolute; right: -14px; top: 50%; transform: translateY(-50%); color: var(--line-green); font-size: 18px; font-weight: 700; z-index: 1; background: var(--bg-base); padding: 0 2px; }
+    .human-icon { font-size: 22px; margin-bottom: 4px; }
+    .human-label { font-size: 10px; color: var(--text-caption); text-align: center; line-height: 1.3; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+    .stat-card { background: var(--bg-white); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; text-align: center; box-shadow: var(--shadow-sm); }
+    .stat-card.green { border-top: 3px solid var(--line-green); }
+    .stat-card.blue { border-top: 3px solid var(--blue); }
+    .stat-card.orange { border-top: 3px solid var(--orange); }
+    .stat-card.purple { border-top: 3px solid var(--purple); }
+    .stat-label { font-size: 11px; color: var(--text-caption); margin-bottom: 6px; }
+    .stat-value { font-size: 22px; font-weight: 900; color: var(--text-primary); line-height: 1.2; }
+    .stat-sub { font-size: 11px; color: var(--text-secondary); margin-top: 3px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead tr { background: #F0F0F5; }
+    th { padding: 10px 12px; text-align: left; font-weight: 700; font-size: 12px; color: var(--text-secondary); border-bottom: 2px solid var(--border); white-space: nowrap; }
+    td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #FAFAFA; }
+    .td-center { text-align: center; }
+    .td-right { text-align: right; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+    .badge-green { background: var(--line-green-light); color: var(--line-green-dark); }
+    .badge-blue { background: var(--blue-light); color: var(--blue); }
+    .badge-orange { background: var(--orange-light); color: var(--orange); }
+    .badge-purple { background: var(--purple-light); color: var(--purple); }
+    .badge-red { background: var(--red-light); color: var(--red); }
+    .highlight-row td { background: var(--line-green-light) !important; font-weight: 700; }
+    .highlight-row td:first-child { border-left: 3px solid var(--line-green); }
+
+    .model-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .model-card { background: var(--bg-white); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px; box-shadow: var(--shadow-sm); }
+    .model-card.recommended { border: 2px solid var(--line-green); }
+    .model-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .model-price { font-size: 22px; font-weight: 900; margin: 8px 0 4px; }
+    .model-price span { font-size: 13px; font-weight: 400; color: var(--text-secondary); }
+    .model-detail { font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; }
+    .model-stat { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--border); }
+    .model-stat-label { font-size: 12px; color: var(--text-caption); }
+    .model-stat-value { font-size: 12px; font-weight: 700; }
+    .rec-badge { display: inline-block; background: var(--line-green); color: white; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-bottom: 6px; }
+
+    .credit-box { background: linear-gradient(135deg, var(--line-green), var(--line-green-dark)); border-radius: var(--radius-lg); padding: 28px; color: white; text-align: center; margin-bottom: 12px; }
+    .credit-box h3 { font-size: 16px; opacity: 0.9; margin-bottom: 10px; }
+    .credit-box .credit-num { font-size: 56px; font-weight: 900; line-height: 1; margin-bottom: 4px; }
+    .credit-box .credit-label { font-size: 14px; opacity: 0.85; margin-bottom: 16px; }
+    .credit-box .credit-detail { font-size: 13px; opacity: 0.8; }
+    .credit-info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+    .credit-info-item { background: rgba(255,255,255,0.15); border-radius: 10px; padding: 10px; }
+    .credit-info-item .ci-label { font-size: 11px; opacity: 0.8; margin-bottom: 4px; }
+    .credit-info-item .ci-value { font-size: 15px; font-weight: 700; }
+
+    .margin-bar-wrap { display: flex; align-items: center; gap: 8px; }
+    .margin-bar { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+    .margin-bar-fill { height: 100%; border-radius: 4px; background: var(--line-green); }
+    .margin-bar-fill.blue { background: var(--blue); }
+    .margin-bar-fill.orange { background: var(--orange); }
+    .margin-pct { font-size: 12px; font-weight: 700; min-width: 36px; text-align: right; }
+
+    .rev-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .rev-card { background: var(--bg-white); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; box-shadow: var(--shadow-sm); }
+    .rev-qty { font-size: 13px; color: var(--text-caption); margin-bottom: 6px; }
+    .rev-sales { font-size: 18px; font-weight: 700; color: var(--text-primary); }
+    .rev-cost { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .rev-profit { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 16px; font-weight: 900; color: var(--line-green); }
+    .rev-profit span { font-size: 11px; font-weight: 400; color: var(--text-caption); }
+
+    .info-box { background: var(--blue-light); border: 1px solid #C0DEFF; border-left: 4px solid var(--blue); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13px; color: #0060CC; margin-top: 12px; }
+    .warn-box { background: var(--orange-light); border: 1px solid #FFD4A8; border-left: 4px solid var(--orange); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13px; color: #CC4400; margin-top: 12px; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .footer { background: #222; color: #aaa; text-align: center; padding: 20px; font-size: 12px; margin-top: 12px; }
+    .footer strong { color: #ddd; }
+
+    @media (max-width: 700px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .model-grid { grid-template-columns: 1fr; }
+      .rev-grid { grid-template-columns: 1fr; }
+      .two-col { grid-template-columns: 1fr; }
+      .pipeline { flex-direction: column; }
+      .pipeline-step::after { display: none; }
+      .pipeline-human::after { display: none; }
+      .pipeline-human { flex: none; margin-left: 0; margin-top: 12px; }
+      .pipeline-step + .pipeline-step { margin-left: 0; margin-top: 12px; }
+      .credit-info-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-badge">AI 영상 제작 비용 분석</div>
+  <h1>숏폼 영상 제작 파이프라인<br>비용 보고서</h1>
+  <p>이미지 → 주제 추천 → 영상 프롬프트 → 영상 생성 전 과정 API 비용 분석</p>
+  <div class="header-meta">
+    <span>기준일: 2026년 4월 27일</span>
+    <span>환율: $1 = 1,476원</span>
+    <span>영상 길이: 8초 / 1080p</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="stats-grid">
+    <div class="stat-card green">
+      <div class="stat-label">최저 영상 원가</div>
+      <div class="stat-value">약 946원</div>
+      <div class="stat-sub">Veo 3.1 Lite 기준</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-label">통합 크레딧 단가</div>
+      <div class="stat-value">30크레딧</div>
+      <div class="stat-sub">3,000원 / 영상 (마진 40%)</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="stat-label">기본 패키지</div>
+      <div class="stat-value">300크레딧</div>
+      <div class="stat-sub">30,000원 → 영상 10개</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="stat-label">Gemini API 비중</div>
+      <div class="stat-value">&lt; 0.2%</div>
+      <div class="stat-sub">1~2단계 합산 약 1원</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">전체 파이프라인 흐름</div>
+    <div class="card">
+      <div class="pipeline">
+        <div class="pipeline-step">
+          <div class="step-num">①</div>
+          <div class="step-label">이미지 분석</div>
+          <div class="step-model">Gemini 2.5 Flash-Lite</div>
+          <div class="step-desc">이미지 1~2장 분석<br>카테고리 자동 분류<br>숏폼 주제 3개 JSON 출력</div>
+          <div class="step-cost">
+            <div class="cost-usd">~$0.0006</div>
+            <div class="cost-krw">약 0.9원</div>
+          </div>
+        </div>
+        <div class="pipeline-human">
+          <div class="human-icon">👤</div>
+          <div class="human-label">주제<br>선택</div>
+        </div>
+        <div class="pipeline-step">
+          <div class="step-num">②</div>
+          <div class="step-label">프롬프트 생성</div>
+          <div class="step-model">Gemini 2.5 Flash-Lite</div>
+          <div class="step-desc">선택 주제 + 이미지 입력<br>씬 구성·카메라 무브먼트<br>영문 프롬프트 출력</div>
+          <div class="step-cost">
+            <div class="cost-usd">~$0.0003</div>
+            <div class="cost-krw">약 0.5원</div>
+          </div>
+        </div>
+        <div class="pipeline-step">
+          <div class="step-num">③</div>
+          <div class="step-label">영상 생성</div>
+          <div class="step-model">Kling 3.0 / Veo 3.1</div>
+          <div class="step-desc">영문 프롬프트 입력<br>8초 1080p 영상 생성<br>오디오 포함 (Veo 계열)</div>
+          <div class="step-cost">
+            <div class="cost-usd">$0.64 ~ $1.20</div>
+            <div class="cost-krw">약 945 ~ 1,771원</div>
+          </div>
+        </div>
+      </div>
+      <div class="info-box">💡 영상 생성(③단계)이 전체 비용의 <strong>99.8% 이상</strong>을 차지합니다. 1~2단계 Gemini API 비용은 사실상 무시 가능한 수준입니다.</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">①② Gemini API 비용 상세</div>
+    <div class="two-col">
+      <div class="card">
+        <div style="font-weight:700; font-size:14px; margin-bottom:12px; color:var(--text-secondary)">이미지 1장 기준</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>항목</th><th>토큰</th><th class="td-right">달러</th><th class="td-right">원화</th></tr></thead>
+            <tbody>
+              <tr><td>① 입력</td><td>~958 tok</td><td class="td-right">$0.000096</td><td class="td-right">0.14원</td></tr>
+              <tr><td>① 출력</td><td>~1,200 tok</td><td class="td-right">$0.000480</td><td class="td-right">0.71원</td></tr>
+              <tr><td>② 입력</td><td>~1,658 tok</td><td class="td-right">$0.000166</td><td class="td-right">0.24원</td></tr>
+              <tr><td>② 출력</td><td>~400 tok</td><td class="td-right">$0.000160</td><td class="td-right">0.24원</td></tr>
+              <tr class="highlight-row"><td><strong>합계</strong></td><td>~4,216 tok</td><td class="td-right"><strong>$0.000902</strong></td><td class="td-right"><strong>약 1.33원</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-weight:700; font-size:14px; margin-bottom:12px; color:var(--text-secondary)">이미지 2장 기준</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>항목</th><th>토큰</th><th class="td-right">달러</th><th class="td-right">원화</th></tr></thead>
+            <tbody>
+              <tr><td>① 입력</td><td>~1,216 tok</td><td class="td-right">$0.000122</td><td class="td-right">0.18원</td></tr>
+              <tr><td>① 출력</td><td>~1,200 tok</td><td class="td-right">$0.000480</td><td class="td-right">0.71원</td></tr>
+              <tr><td>② 입력</td><td>~1,916 tok</td><td class="td-right">$0.000192</td><td class="td-right">0.28원</td></tr>
+              <tr><td>② 출력</td><td>~400 tok</td><td class="td-right">$0.000160</td><td class="td-right">0.24원</td></tr>
+              <tr class="highlight-row"><td><strong>합계</strong></td><td>~4,732 tok</td><td class="td-right"><strong>$0.000954</strong></td><td class="td-right"><strong>약 1.41원</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div style="text-align:center; font-size:12px; color:var(--text-caption); margin-top:8px">이미지 1장 vs 2장 비용 차이: 약 0.08원 → 사실상 무시 가능</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">③ 영상 생성 모델별 비용 (8초 / 1080p)</div>
+    <div class="model-grid">
+      <div class="model-card recommended">
+        <div class="rec-badge">✓ 가성비 추천</div>
+        <div class="model-name">Kling 3.0</div>
+        <div style="font-size:11px; color:var(--text-caption); margin-bottom:6px">klingai.com</div>
+        <div class="model-price">$0.80 <span>/ 8초</span></div>
+        <div class="model-detail">= 약 1,181원 | $0.10/s</div>
+        <div class="model-stat"><span class="model-stat-label">해상도</span><span class="model-stat-value">1080p 네이티브 (4K 지원)</span></div>
+        <div class="model-stat"><span class="model-stat-label">오디오</span><span class="model-stat-value">별도 추가 (+$0.10/s)</span></div>
+        <div class="model-stat"><span class="model-stat-label">강점</span><span class="model-stat-value">카메라·프롬프트 충실도</span></div>
+        <div class="model-stat"><span class="model-stat-label">Gemini 포함 총원가</span><span class="model-stat-value" style="color:var(--line-green)">약 1,182원</span></div>
+      </div>
+      <div class="model-card">
+        <div class="model-name">Veo 3.1 Lite</div>
+        <div style="font-size:11px; color:var(--text-caption); margin-bottom:6px">Google Gemini API</div>
+        <div class="model-price">$0.64 <span>/ 8초</span></div>
+        <div class="model-detail">= 약 945원 | $0.08/s</div>
+        <div class="model-stat"><span class="model-stat-label">해상도</span><span class="model-stat-value">720p / 1080p</span></div>
+        <div class="model-stat"><span class="model-stat-label">오디오</span><span class="model-stat-value">포함 (기본값)</span></div>
+        <div class="model-stat"><span class="model-stat-label">강점</span><span class="model-stat-value">최저 원가 진입점</span></div>
+        <div class="model-stat"><span class="model-stat-label">Gemini 포함 총원가</span><span class="model-stat-value" style="color:var(--line-green)">약 946원</span></div>
+      </div>
+      <div class="model-card">
+        <div class="model-name">Veo 3.1 Fast</div>
+        <div style="font-size:11px; color:var(--text-caption); margin-bottom:6px">Google Gemini API</div>
+        <div class="model-price">$1.20 <span>/ 8초</span></div>
+        <div class="model-detail">= 약 1,771원 | $0.15/s</div>
+        <div class="model-stat"><span class="model-stat-label">해상도</span><span class="model-stat-value">720p / 1080p</span></div>
+        <div class="model-stat"><span class="model-stat-label">오디오</span><span class="model-stat-value">포함 (기본값)</span></div>
+        <div class="model-stat"><span class="model-stat-label">강점</span><span class="model-stat-value">오디오 품질·속도</span></div>
+        <div class="model-stat"><span class="model-stat-label">Gemini 포함 총원가</span><span class="model-stat-value" style="color:var(--orange)">약 1,772원</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">영상 1개 최종 총비용 전체 비교</div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>조합</th><th class="td-center">이미지</th><th class="td-right">①② Gemini</th><th class="td-right">③ 영상 생성</th><th class="td-right">총 달러</th><th class="td-right">총 원화</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="badge badge-green">Kling 3.0</span></td><td class="td-center">1장</td><td class="td-right">$0.000902</td><td class="td-right">$0.80</td><td class="td-right">$0.8009</td><td class="td-right"><strong>약 1,182원</strong></td></tr>
+            <tr><td><span class="badge badge-green">Kling 3.0</span></td><td class="td-center">2장</td><td class="td-right">$0.000954</td><td class="td-right">$0.80</td><td class="td-right">$0.8010</td><td class="td-right"><strong>약 1,182원</strong></td></tr>
+            <tr><td><span class="badge badge-blue">Veo 3.1 Lite</span></td><td class="td-center">1장</td><td class="td-right">$0.000902</td><td class="td-right">$0.64</td><td class="td-right">$0.6409</td><td class="td-right"><strong>약 946원</strong></td></tr>
+            <tr><td><span class="badge badge-blue">Veo 3.1 Lite</span></td><td class="td-center">2장</td><td class="td-right">$0.000954</td><td class="td-right">$0.64</td><td class="td-right">$0.6410</td><td class="td-right"><strong>약 946원</strong></td></tr>
+            <tr><td><span class="badge badge-orange">Veo 3.1 Fast</span></td><td class="td-center">1장</td><td class="td-right">$0.000902</td><td class="td-right">$1.20</td><td class="td-right">$1.2009</td><td class="td-right"><strong>약 1,773원</strong></td></tr>
+            <tr><td><span class="badge badge-orange">Veo 3.1 Fast</span></td><td class="td-center">2장</td><td class="td-right">$0.000954</td><td class="td-right">$1.20</td><td class="td-right">$1.2010</td><td class="td-right"><strong>약 1,773원</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="info-box">📌 이미지 1장과 2장의 총비용 차이는 약 <strong>0.08원</strong>으로 크레딧 설계에 영향 없음</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">크레딧 설계 (마진 40% 통합 단가)</div>
+    <div class="credit-box">
+      <h3>통합 크레딧 소모량 (모든 모델 동일 적용)</h3>
+      <div class="credit-num">30</div>
+      <div class="credit-label">크레딧 / 영상 1개</div>
+      <div class="credit-detail">3,000원 / 영상 · 최고 원가(Veo 3.1 Fast 1,772원) 기준 40% 마진 보장</div>
+      <div class="credit-info-grid">
+        <div class="credit-info-item"><div class="ci-label">1크레딧 단가</div><div class="ci-value">100원</div></div>
+        <div class="credit-info-item"><div class="ci-label">패키지 가격</div><div class="ci-value">30,000원</div></div>
+        <div class="credit-info-item"><div class="ci-label">패키지 크레딧</div><div class="ci-value">300크레딧</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700; font-size:14px; margin-bottom:14px">모델별 실제 마진율 (30크레딧 = 3,000원 기준)</div>
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+            <span style="font-size:13px; font-weight:600;"><span class="badge badge-blue">Veo 3.1 Lite</span></span>
+            <span style="font-size:12px; color:var(--text-secondary)">원가 946원 → 수익 2,054원</span>
+          </div>
+          <div class="margin-bar-wrap">
+            <div class="margin-bar"><div class="margin-bar-fill blue" style="width:68.5%"></div></div>
+            <div class="margin-pct" style="color:var(--blue)">68.5%</div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+            <span style="font-size:13px; font-weight:600;"><span class="badge badge-green">Kling 3.0</span></span>
+            <span style="font-size:12px; color:var(--text-secondary)">원가 1,182원 → 수익 1,818원</span>
+          </div>
+          <div class="margin-bar-wrap">
+            <div class="margin-bar"><div class="margin-bar-fill" style="width:60.6%"></div></div>
+            <div class="margin-pct" style="color:var(--line-green)">60.6%</div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+            <span style="font-size:13px; font-weight:600;"><span class="badge badge-orange">Veo 3.1 Fast</span></span>
+            <span style="font-size:12px; color:var(--text-secondary)">원가 1,772원 → 수익 1,228원</span>
+          </div>
+          <div class="margin-bar-wrap">
+            <div class="margin-bar"><div class="margin-bar-fill orange" style="width:41.1%"></div></div>
+            <div class="margin-pct" style="color:var(--orange)">41.1%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div style="font-weight:700; font-size:14px; margin-bottom:12px">마진별 크레딧 시나리오 비교</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>모델</th><th class="td-right">원가</th><th class="td-right">손익분기</th><th class="td-right">30% 마진</th><th class="td-right" style="background:#E8F9E8">40% 마진 ★</th><th class="td-right">50% 마진</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="badge badge-blue">Veo 3.1 Lite</span></td><td class="td-right">946원</td><td class="td-right">10크레딧</td><td class="td-right">14크레딧</td><td class="td-right" style="background:#E8F9E8; font-weight:700; color:var(--line-green-dark)">16크레딧</td><td class="td-right">19크레딧</td></tr>
+            <tr><td><span class="badge badge-green">Kling 3.0</span></td><td class="td-right">1,182원</td><td class="td-right">12크레딧</td><td class="td-right">17크레딧</td><td class="td-right" style="background:#E8F9E8; font-weight:700; color:var(--line-green-dark)">20크레딧</td><td class="td-right">24크레딧</td></tr>
+            <tr><td><span class="badge badge-orange">Veo 3.1 Fast</span></td><td class="td-right">1,772원</td><td class="td-right">18크레딧</td><td class="td-right">26크레딧</td><td class="td-right" style="background:#E8F9E8; font-weight:700; color:var(--line-green-dark)">30크레딧</td><td class="td-right">36크레딧</td></tr>
+            <tr class="highlight-row"><td><strong>통합 단가 (최고 원가 기준)</strong></td><td class="td-right">1,772원</td><td class="td-right">—</td><td class="td-right">—</td><td class="td-right"><strong>30크레딧</strong></td><td class="td-right">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="warn-box">⚠️ 통합 단가 30크레딧 적용 시 Veo 3.1 Lite는 68.5%, Kling 3.0은 60.6%의 높은 마진이 발생합니다. 향후 모델별 차등 크레딧 설계를 고려할 수 있습니다.</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">300크레딧 패키지 제작 가능 수 (30크레딧/영상)</div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>모델</th><th class="td-right">영상 원가</th><th class="td-right">크레딧/영상</th><th class="td-right">판매가/영상</th><th class="td-center">300크레딧 제작 수</th><th class="td-right">패키지 총수익</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="badge badge-blue">Veo 3.1 Lite</span></td><td class="td-right">약 946원</td><td class="td-center">30크레딧</td><td class="td-right">3,000원</td><td class="td-center"><strong>10개</strong></td><td class="td-right" style="color:var(--line-green); font-weight:700">약 20,540원</td></tr>
+            <tr><td><span class="badge badge-green">Kling 3.0</span></td><td class="td-right">약 1,182원</td><td class="td-center">30크레딧</td><td class="td-right">3,000원</td><td class="td-center"><strong>10개</strong></td><td class="td-right" style="color:var(--line-green); font-weight:700">약 18,180원</td></tr>
+            <tr class="highlight-row"><td><span class="badge badge-orange">Veo 3.1 Fast</span></td><td class="td-right">약 1,772원</td><td class="td-center">30크레딧</td><td class="td-right">3,000원</td><td class="td-center"><strong>10개</strong></td><td class="td-right" style="color:var(--line-green-dark); font-weight:700">약 12,280원</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">월간 수익 예측 (30크레딧 / Veo 3.1 Fast 기준 최소 마진)</div>
+    <div class="rev-grid">
+      <div class="rev-card">
+        <div class="rev-qty">월 100개 생산</div>
+        <div class="rev-sales">매출 300,000원</div>
+        <div class="rev-cost">원가 약 177,200원</div>
+        <div class="rev-profit">수익 약 122,800원 <span>(마진 41%)</span></div>
+      </div>
+      <div class="rev-card">
+        <div class="rev-qty">월 500개 생산</div>
+        <div class="rev-sales">매출 1,500,000원</div>
+        <div class="rev-cost">원가 약 886,000원</div>
+        <div class="rev-profit">수익 약 614,000원 <span>(마진 41%)</span></div>
+      </div>
+      <div class="rev-card">
+        <div class="rev-qty">월 1,000개 생산</div>
+        <div class="rev-sales">매출 3,000,000원</div>
+        <div class="rev-cost">원가 약 1,772,000원</div>
+        <div class="rev-profit">수익 약 1,228,000원 <span>(마진 41%)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">데이터 송수신 비용</div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>항목</th><th>내용</th><th class="td-center">비용</th></tr></thead>
+          <tbody>
+            <tr><td>Gemini API 데이터 전송</td><td>이미지 업로드 / JSON 응답 수신</td><td class="td-center"><span class="badge badge-green">무료</span></td></tr>
+            <tr><td>Veo / Kling API 데이터 전송</td><td>프롬프트 전송 / 영상 다운로드</td><td class="td-center"><span class="badge badge-green">무료</span></td></tr>
+            <tr><td>이미지 업로드 (API)</td><td>토큰으로만 과금 (별도 전송료 없음)</td><td class="td-center"><span class="badge badge-green">무료</span></td></tr>
+            <tr><td>영상 파일 다운로드</td><td>생성 완료 후 URL 제공 방식</td><td class="td-center"><span class="badge badge-green">무료</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="info-box">✅ Google Gemini API, Kling API 모두 <strong>별도 데이터 전송 요금 없음</strong> — 토큰/초당 요금만 과금됩니다.</div>
+    </div>
+  </div>
+
+  <div class="card" style="background:#F0F0F5; margin-bottom:0">
+    <div style="font-size:12px; color:var(--text-caption); font-weight:700; margin-bottom:8px">📎 데이터 출처</div>
+    <div style="font-size:12px; color:var(--text-secondary); line-height:2;">
+      • <a href="https://ai.google.dev/gemini-api/docs/pricing?hl=ko" style="color:var(--blue)">Gemini Developer API 공식 가격 (Google)</a><br>
+      • <a href="https://klingai.com/global/dev/pricing" style="color:var(--blue)">Kling AI 공식 API 가격</a><br>
+      • <a href="https://www.veo3ai.io/blog/veo-3-1-lite-pricing-guide-2026" style="color:var(--blue)">Veo 3.1 Lite Pricing Guide 2026</a><br>
+      • <a href="https://decrypt.co/363077/google-veo-3-1-lite-cuts-api-costs-half-openai-sora" style="color:var(--blue)">Google's Veo 3.1 Lite Cuts API Costs in Half - Decrypt</a><br>
+      • <a href="https://kr.investing.com/currencies/usd-krw" style="color:var(--blue)">USD/KRW 환율 - Investing.com</a>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <strong>숏폼 영상 제작 파이프라인 비용 보고서</strong> · 기준일 2026년 4월 27일 · 환율 $1 = 1,476원<br>
+  본 보고서의 가격은 각 플랫폼의 공식 API 가격 기준이며 실제 과금은 변동될 수 있습니다.
+</div>
+
+</body>
+</html>
